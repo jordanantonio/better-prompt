@@ -65,3 +65,59 @@ export function fixPunctuation(text: string): string {
   if (out && !/[.!?:]$/.test(out)) out += '.';
   return out;
 }
+
+/** Spoken forms speech engines commonly produce for technical terms. */
+const TECH_TERMS: [RegExp, string][] = [
+  [/\btype ?script\b/gi, 'TypeScript'],
+  [/\bjava ?script\b/gi, 'JavaScript'],
+  [/\bnext ?js\b|\bnext dot js\b/gi, 'Next.js'],
+  [/\bnode ?js\b|\bnode dot js\b/gi, 'Node.js'],
+  [/\breact\b/gi, 'React'],
+  [/\bvite\b/gi, 'Vite'],
+  [/\btailwind\b/gi, 'Tailwind'],
+  [/\bpost ?gres(?:ql| q l)?\b/gi, 'Postgres'],
+  [/\bsequel ?lite\b|\bsqlite\b/gi, 'SQLite'],
+  [/\bjason\b|\bjson\b/gi, 'JSON'],
+  [/\bgraph ?q ?l\b/gi, 'GraphQL'],
+  [/\bapi\b|\ba p i\b/gi, 'API'],
+  [/\bapis\b|\ba p is\b/gi, 'APIs'],
+  [/\bu ?i\b/g, 'UI'],
+  [/\bc ?s ?s\b/gi, 'CSS'],
+  [/\bh ?t ?m ?l\b/gi, 'HTML'],
+  [/\burl\b/gi, 'URL'],
+  [/\bsql\b/gi, 'SQL'],
+  [/\boauth\b|\bo auth\b/gi, 'OAuth'],
+  [/\bgit ?hub\b/gi, 'GitHub'],
+  [/\bweb ?sockets?\b/gi, 'WebSocket'],
+  [/\bvitest\b|\bvi test\b/gi, 'Vitest'],
+];
+
+export function normalizeTechTerms(text: string): string {
+  let out = text;
+  for (const [re, rep] of TECH_TERMS) out = out.replace(re, rep);
+  return out;
+}
+
+// camelCase, PascalCase with inner caps, snake_case, kebab-case-ids, dotted paths, file names, `code`.
+const IDENTIFIER_RE =
+  /`[^`]+`|\b[\w-]+(?:\/[\w.-]+)+\b|\b\w+\.(?:tsx?|jsx?|json|md|css|html|py|go|rs|ya?ml)\b|\b[a-z]+[A-Z]\w*\b|\b[A-Z][a-z]+[A-Z]\w*\b|\b\w+_\w+\b|\b[a-z]+(?:-[a-z0-9]+){2,}\b/g;
+
+/** Swap code identifiers for placeholders so cleanup passes cannot mangle them. */
+export function protectIdentifiers(text: string): { text: string; restore: (s: string) => string } {
+  const saved: string[] = [];
+  const masked = text.replace(IDENTIFIER_RE, (m) => {
+    saved.push(m);
+    return `\u2063${saved.length - 1}\u2063`;
+  });
+  return {
+    text: masked,
+    restore: (s) => s.replace(/\u2063(\d+)\u2063/g, (_, i: string) => saved[Number(i)]),
+  };
+}
+
+/** Full cleanup pipeline for a raw dictation transcript. */
+export function cleanTranscript(raw: string): string {
+  const { text, restore } = protectIdentifiers(raw);
+  const cleaned = fixPunctuation(normalizeTechTerms(applySpokenPunctuation(removeFillers(text))));
+  return restore(cleaned);
+}
