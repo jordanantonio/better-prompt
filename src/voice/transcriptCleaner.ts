@@ -23,12 +23,14 @@ const FILLER_RE = new RegExp(`(^|[\\s,])(?:${FILLERS.join('|')})(?=[\\s,.!?]|$)`
 // never in "I'd like" or "looks like".
 const LIKE_FILLER_RE = /(^|[,.!?]\s*|\s)like,\s*/gi;
 const LEADING_LIKE_RE = /(^|[.!?]\s+)like\s+/gi;
+const CONNECTOR_LIKE_RE = /\b(so|and|but|just) like\b/gi;
 
 export function removeFillers(text: string): string {
   return text
     .replace(FILLER_RE, '$1')
     .replace(LIKE_FILLER_RE, '$1')
     .replace(LEADING_LIKE_RE, '$1')
+    .replace(CONNECTOR_LIKE_RE, '$1')
     .replace(/\b(\w+)(\s+\1\b)+/gi, '$1') // stutters: "the the"
     .replace(/\s*,\s*(,\s*)+/g, ', ')
     .replace(/\s{2,}/g, ' ')
@@ -59,10 +61,11 @@ export function fixPunctuation(text: string): string {
     .replace(/([.!?]){2,}/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/^[,\s]+/, '')
-    .trim();
+    .trim()
+    .replace(/[,;:]+$/, '');
   out = out.replace(/(^|[.!?]\s+|\n)([a-z])/g, (_, pre: string, ch: string) => pre + ch.toUpperCase());
   out = out.replace(/\bi\b/g, 'I');
-  if (out && !/[.!?:]$/.test(out)) out += '.';
+  if (out && !/[.!?]$/.test(out)) out += '.';
   return out;
 }
 
