@@ -37,3 +37,37 @@ export async function startRecording(): Promise<AudioRecorder> {
     },
   };
 }
+
+export interface WhisperOptions {
+  apiKey: string;
+  model?: string;
+  /** Domain vocabulary hint, e.g. project identifiers, improves accuracy. */
+  prompt?: string;
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+}
+
+const EXT: Record<string, string> = { 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/webm': 'webm' };
+
+/** Transcribe audio with OpenAI's transcription endpoint (bring your own key). */
+export async function transcribeWithWhisper(audio: Blob, opts: WhisperOptions): Promise<string> {
+  if (!opts.apiKey.trim()) throw new Error('An OpenAI API key is required for Whisper transcription.');
+  if (audio.size === 0) return '';
+  const type = audio.type.split(';')[0] || 'audio/webm';
+  const form = new FormData();
+  form.append('file', audio, `dictation.${EXT[type] ?? 'webm'}`);
+  form.append('model', opts.model ?? 'whisper-1');
+  form.append('response_format', 'json');
+  if (opts.prompt) form.append('prompt', opts.prompt);
+  const res = await (opts.fetchImpl ?? fetch)(`${opts.baseUrl ?? 'https://api.openai.com/v1'}/audio/transcriptions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${opts.apiKey}` },
+    body: form,
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Whisper transcription failed (${res.status}): ${detail.slice(0, 200)}`);
+  }
+  const data = (await res.json()) as { text?: string };
+  return (data.text ?? '').trim();
+}
