@@ -1,4 +1,4 @@
-import { FACET_KEYS, type FacetKey, type Facets, type Intent } from '../types';
+import { FACET_KEYS, type Ambiguity, type Analysis, type FacetKey, type Facets, type Intent } from '../types';
 
 const INTENT_CUES: Record<Intent, RegExp[]> = {
   bugfix: [
@@ -80,4 +80,57 @@ export function extractFacets(raw: string): Facets {
     new RegExp(`(?:^|[^\\w.])${t.replace(/\./g, '\\.')}(?![\\w])`, t === 'Go' ? '' : 'i').test(raw),
   );
   return facets;
+}
+
+/** How much each facet matters for a given intent (weights sum to 100). */
+export const FACET_WEIGHTS: Record<Intent, Record<FacetKey, number>> = {
+  feature: { goal: 20, users: 10, stack: 10, dataModel: 10, edgeCases: 15, constraints: 10, nonGoals: 10, acceptance: 15 },
+  bugfix: { goal: 25, users: 5, stack: 10, dataModel: 5, edgeCases: 20, constraints: 10, nonGoals: 5, acceptance: 20 },
+  refactor: { goal: 20, users: 0, stack: 10, dataModel: 10, edgeCases: 10, constraints: 20, nonGoals: 15, acceptance: 15 },
+  architecture: { goal: 15, users: 10, stack: 15, dataModel: 15, edgeCases: 15, constraints: 15, nonGoals: 5, acceptance: 10 },
+  'ui-component': { goal: 20, users: 10, stack: 10, dataModel: 5, edgeCases: 15, constraints: 15, nonGoals: 10, acceptance: 15 },
+};
+
+const VAGUE_RE = /\b(?:fast|quick(?:ly)?|simple|nice|clean|better|good|some|stuff|things?|etc|maybe|probably|somehow|whatever|kinda|a bit|scalable|modern|robust)\b/gi;
+
+const MISSING_REASON: Record<FacetKey, string> = {
+  goal: 'No clear outcome stated.',
+  users: 'Who uses this is not mentioned.',
+  stack: 'No language, framework or storage named.',
+  dataModel: 'Data shapes and storage are unspecified.',
+  edgeCases: 'No failure modes or edge cases considered.',
+  constraints: 'No performance, compatibility or scope constraints.',
+  nonGoals: 'Nothing is explicitly out of scope.',
+  acceptance: 'No definition of done or verification.',
+};
+
+/** 0–100 weighted coverage of the facets relevant to the intent. */
+export function scoreCompleteness(facets: Facets, intent: Intent): number {
+  const weights = FACET_WEIGHTS[intent];
+  let score = 0;
+  for (const key of FACET_KEYS) if (facets[key].length) score += weights[key];
+  return Math.round(score);
+}
+
+export function findAmbiguities(raw: string, facets: Facets, intent: Intent): Ambiguity[] {
+  const weights = FACET_WEIGHTS[intent];
+  const missing: Ambiguity[] = FACET_KEYS.filter((k) => weights[k] > 0 && facets[k].length === 0)
+    .sort((a, b) => weights[b] - weights[a])
+    .map((facet) => ({ facet, reason: MISSING_REASON[facet] }));
+  const vague = [...new Set((raw.match(VAGUE_RE) ?? []).map((w) => w.toLowerCase()))];
+  if (vague.length) {
+    missing.push({ facet: 'constraints', reason: `Vague wording needs a measurable target: ${vague.map((w) => `"${w}"`).join(', ')}.` });
+  }
+  return missing;
+}
+
+/** Analyze a raw (cleaned) brain-dump into intent, facets, completeness and open branches. */
+export function analyze(raw: string, intent: Intent = detectIntent(raw)): Analysis {
+  const facets = extractFacets(raw);
+  return {
+    intent,
+    facets,
+    completeness: scoreCompleteness(facets, intent),
+    ambiguities: findAmbiguities(raw, facets, intent),
+  };
 }
