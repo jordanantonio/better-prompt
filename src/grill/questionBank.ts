@@ -140,10 +140,190 @@ const BUGFIX: Question[] = [
   },
 ];
 
+const REFACTOR: Question[] = [
+  {
+    id: 'refactor.motivation',
+    facet: 'goal',
+    text: 'What pain is this refactor removing?',
+    why: 'The motivation decides where to stop.',
+    options: ['Hard to change / add features', 'Duplicated logic in several places', 'Hard to test', 'Performance'],
+    recommended: 0,
+  },
+  {
+    id: 'refactor.boundary',
+    facet: 'constraints',
+    text: 'Must the public interface stay identical?',
+    options: ['Yes, behavior-preserving only, callers untouched', 'Internal API can change, update all callers', 'Breaking change is fine with a migration note'],
+    recommended: 0,
+  },
+  {
+    id: 'refactor.safety',
+    facet: 'acceptance',
+    text: 'What safety net exists before we move code?',
+    options: ['Existing tests cover it, keep them green', 'Write characterization tests first', 'No tests, verify manually'],
+    recommended: 1,
+  },
+  {
+    id: 'refactor.data',
+    facet: 'dataModel',
+    text: 'Does the refactor touch persisted data or types shared across modules?',
+    options: ['No, logic only', 'Shared types change, update consumers', 'Stored data shape changes, needs a migration'],
+    recommended: 0,
+  },
+  {
+    id: 'refactor.edges',
+    facet: 'edgeCases',
+    text: 'Which subtle behaviors must survive the move?',
+    options: ['Error handling and messages', 'Ordering / timing side effects', 'Caching behavior', 'None known'],
+    recommended: 0,
+  },
+  {
+    id: 'refactor.scope',
+    facet: 'nonGoals',
+    text: 'What should the refactor NOT touch?',
+    options: ['No behavior changes or new features', 'Leave styling/formatting alone', 'Do not rename public exports'],
+    recommended: 0,
+  },
+  {
+    id: 'refactor.steps',
+    facet: 'constraints',
+    text: 'One big change or a sequence of small commits?',
+    options: ['Small, individually green commits', 'Single focused PR'],
+    recommended: 0,
+  },
+];
+
+const ARCHITECTURE: Question[] = [
+  {
+    id: 'arch.problem',
+    facet: 'goal',
+    text: 'What problem must this architecture solve that the current one cannot?',
+    options: ['Scale (traffic or data volume)', 'Reliability / fault isolation', 'Team independence / deploy speed', 'New capability (realtime, offline, AI)'],
+    recommended: 0,
+  },
+  {
+    id: 'arch.load',
+    facet: 'constraints',
+    text: 'What load and latency targets should it meet?',
+    why: '"Scalable" means nothing without numbers.',
+    options: ['~100 req/s, p95 < 300ms', '~1k req/s, p95 < 200ms', '10k+ req/s, p95 < 100ms', 'Batch workload, throughput over latency'],
+    recommended: 0,
+  },
+  {
+    id: 'arch.data',
+    facet: 'dataModel',
+    text: 'What is the source of truth for the core data, and how consistent must reads be?',
+    options: ['Single relational DB, strong consistency', 'DB + cache, eventual consistency OK', 'Event log as source of truth', 'Per-service databases'],
+    recommended: 0,
+  },
+  {
+    id: 'arch.stack',
+    facet: 'stack',
+    text: 'Any stack choices already fixed?',
+    options: ['Keep the existing stack', 'Managed cloud services preferred', 'Self-hosted / open source only'],
+    recommended: 0,
+  },
+  {
+    id: 'arch.failure',
+    facet: 'edgeCases',
+    text: 'How should the system behave when a dependency is down?',
+    options: ['Degrade gracefully with cached data', 'Queue work and retry with backoff', 'Fail fast with a clear error'],
+    recommended: 1,
+  },
+  {
+    id: 'arch.users',
+    facet: 'users',
+    text: 'Who are the clients of this system?',
+    options: ['Our web/mobile apps', 'Third-party developers via public API', 'Internal services only'],
+    recommended: 0,
+  },
+  {
+    id: 'arch.nongoals',
+    facet: 'nonGoals',
+    text: 'What are we deliberately not designing for yet?',
+    options: ['Multi-region', 'Multi-tenancy isolation', 'Zero-downtime migrations', 'Nothing, design for all of it'],
+    recommended: 0,
+  },
+  {
+    id: 'arch.deliverable',
+    facet: 'acceptance',
+    text: 'What should the agent deliver?',
+    options: ['Design doc with diagram and trade-offs', 'Skeleton implementation with interfaces', 'ADR comparing two options'],
+    recommended: 0,
+  },
+];
+
+const UI_COMPONENT: Question[] = [
+  {
+    id: 'ui.purpose',
+    facet: 'goal',
+    text: 'What job does this component do for the user?',
+    options: ['Collect input', 'Display data', 'Navigate', 'Give feedback (toast, progress, empty state)'],
+    recommended: 0,
+  },
+  {
+    id: 'ui.api',
+    facet: 'dataModel',
+    text: 'Controlled or uncontrolled, and what props does it take?',
+    why: 'The props contract is the data model of a component.',
+    options: ['Controlled: value + onChange', 'Uncontrolled with defaultValue', 'Both, like native inputs'],
+    recommended: 0,
+  },
+  {
+    id: 'ui.states',
+    facet: 'edgeCases',
+    text: 'Which states must it render?',
+    options: ['Loading, empty, error and populated', 'Disabled and read-only', 'Overflowing / very long content', 'All of the above'],
+    recommended: 3,
+  },
+  {
+    id: 'ui.a11y',
+    facet: 'constraints',
+    text: 'What accessibility bar must it meet?',
+    options: ['Full keyboard support + ARIA per WAI pattern', 'Use native elements, no custom ARIA', 'Screen-reader tested'],
+    recommended: 0,
+  },
+  {
+    id: 'ui.responsive',
+    facet: 'constraints',
+    text: 'How should it behave on small screens?',
+    options: ['Same component, fluid layout', 'Switches to a sheet/drawer on mobile', 'Desktop only'],
+    recommended: 0,
+  },
+  {
+    id: 'ui.styling',
+    facet: 'stack',
+    text: 'How is it styled?',
+    options: ['Tailwind utility classes', 'Existing design-system tokens/components', 'CSS modules'],
+    recommended: 1,
+  },
+  {
+    id: 'ui.users',
+    facet: 'users',
+    text: 'Where will it be used?',
+    options: ['One screen only', 'Reusable across the app', 'Published in a shared component library'],
+    recommended: 1,
+  },
+  {
+    id: 'ui.nongoals',
+    facet: 'nonGoals',
+    text: 'What should it not do?',
+    options: ['No data fetching inside the component', 'No animation for v1', 'No theming options beyond light/dark'],
+    recommended: 0,
+  },
+  {
+    id: 'ui.verify',
+    facet: 'acceptance',
+    text: 'How do we verify it?',
+    options: ['Component tests for each state + keyboard interactions', 'Storybook stories for each state', 'Visual check in the app'],
+    recommended: 0,
+  },
+];
+
 export const QUESTION_BANK: Record<Intent, Question[]> = {
   feature: FEATURE,
   bugfix: BUGFIX,
-  refactor: FEATURE,
-  architecture: FEATURE,
-  'ui-component': FEATURE,
+  refactor: REFACTOR,
+  architecture: ARCHITECTURE,
+  'ui-component': UI_COMPONENT,
 };
