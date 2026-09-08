@@ -1,5 +1,5 @@
-import type { Analysis, AnswerSource, Decision, Intent, Question } from '../types';
-import { analyze } from './ambiguityDetector';
+import { FACET_KEYS, type Analysis, type AnswerSource, type Decision, type FacetKey, type Intent, type Question } from '../types';
+import { analyze, FACET_WEIGHTS } from './ambiguityDetector';
 import { QUESTION_BANK } from './questionBank';
 
 export type GrillMode = 'local' | 'llm';
@@ -95,17 +95,17 @@ export function delegate(state: InterviewState): InterviewState {
 export function undo(state: InterviewState): InterviewState {
   const last = state.decisions.at(-1);
   if (!last) return state;
-  const asked = state.current ? [state.current] : [];
-  const previous: Question = state.mode === 'local'
-    ? QUESTION_BANK[state.analysis.intent].find((q) => q.id === last.questionId) ?? questionFromDecision(last)
-    : questionFromDecision(last);
-  return {
-    ...state,
-    decisions: state.decisions.slice(0, -1),
-    queue: [...asked, ...state.queue],
-    current: previous,
-    status: 'asking',
-  };
+  const decisions = state.decisions.slice(0, -1);
+  if (state.mode === 'llm') {
+    const queue = state.current ? [state.current, ...state.queue] : state.queue;
+    return { ...state, decisions, queue, current: questionFromDecision(last), status: 'asking' };
+  }
+  // Rebuild from the tree so follow-ups dropped by the old answer can come back.
+  const decided = new Set(decisions.map((d) => d.questionId));
+  const ordered = orderQuestions(QUESTION_BANK[state.analysis.intent], state.analysis);
+  const current = ordered.find((q) => q.id === last.questionId) ?? questionFromDecision(last);
+  const queue = ordered.filter((q) => !decided.has(q.id) && q.id !== current.id);
+  return { ...state, decisions, queue, current, status: 'asking' };
 }
 
 function questionFromDecision(d: Decision): Question {
@@ -120,4 +120,31 @@ export function finish(state: InterviewState): InterviewState {
 export function pushQuestion(state: InterviewState, q: Question): InterviewState {
   if (state.status === 'done') return state;
   return state.current ? { ...state, queue: [...state.queue, q] } : { ...state, current: q };
+}
+
+/** Facets covered by the brain-dump or by a non-skipped decision. */
+export function coveredFacets(state: InterviewState): Set<FacetKey> {
+  const covered = new Set(FACET_KEYS.filter((k) => state.analysis.facets[k].length > 0));
+  for (const d of state.decisions) if (d.source !== 'skipped') covered.add(d.facet);
+  return covered;
+}
+
+/**
+ * 0–100: how ready the spec is to compile. 70% weighted facet coverage,
+ * 30% the confidence of the decisions made so far.
+ */
+export function readinessScore(state: InterviewState): number {
+  const weights = FACET_WEIGHTS[state.analysis.intent];
+  const covered = coveredFacets(state);
+  const coverage = FACET_KEYS.reduce((n, k) => n + (covered.has(k) ? weights[k] : 0), 0);
+  const asked = state.decisions.length;
+  const confidence = asked ? state.decisions.reduce((n, d) => n + d.confidence, 0) / asked : 0;
+  return Math.round(0.7 * coverage + 0.3 * confidence * 100);
+}
+
+/** Questions answered / total known so far, for the progress bar. */
+export function progress(state: InterviewState): { asked: number; total: number } {
+  const asked = state.decisions.length;
+  const remaining = state.queue.filter((q) => !q.dependsOn).length + (state.current ? 1 : 0);
+  return { asked, total: asked + remaining };
 }
