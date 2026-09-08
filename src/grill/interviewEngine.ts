@@ -77,3 +77,47 @@ export function chooseOption(state: InterviewState, index: number): InterviewSta
   const option = state.current?.options[index];
   return option === undefined ? state : answer(state, option, 'option');
 }
+
+/** "Skip": leave this branch open in the final prompt. */
+export function skip(state: InterviewState): InterviewState {
+  return answer(state, '', 'skipped');
+}
+
+/** "You decide": accept the recommended option (or the first one). */
+export function delegate(state: InterviewState): InterviewState {
+  const q = state.current;
+  if (!q) return state;
+  const option = q.options[q.recommended ?? 0];
+  return option === undefined ? skip(state) : answer(state, option, 'delegated');
+}
+
+/** Take back the last decision and ask that question again. */
+export function undo(state: InterviewState): InterviewState {
+  const last = state.decisions.at(-1);
+  if (!last) return state;
+  const asked = state.current ? [state.current] : [];
+  const previous: Question = state.mode === 'local'
+    ? QUESTION_BANK[state.analysis.intent].find((q) => q.id === last.questionId) ?? questionFromDecision(last)
+    : questionFromDecision(last);
+  return {
+    ...state,
+    decisions: state.decisions.slice(0, -1),
+    queue: [...asked, ...state.queue],
+    current: previous,
+    status: 'asking',
+  };
+}
+
+function questionFromDecision(d: Decision): Question {
+  return { id: d.questionId, facet: d.facet, text: d.question, options: [] };
+}
+
+export function finish(state: InterviewState): InterviewState {
+  return { ...state, current: null, status: 'done' };
+}
+
+/** LLM mode: the model supplies the next question. */
+export function pushQuestion(state: InterviewState, q: Question): InterviewState {
+  if (state.status === 'done') return state;
+  return state.current ? { ...state, queue: [...state.queue, q] } : { ...state, current: q };
+}
