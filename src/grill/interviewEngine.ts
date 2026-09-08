@@ -1,6 +1,8 @@
 import { FACET_KEYS, type Analysis, type AnswerSource, type Decision, type FacetKey, type Intent, type Question } from '../types';
 import { analyze, FACET_WEIGHTS } from './ambiguityDetector';
 import { QUESTION_BANK } from './questionBank';
+import { cleanTranscript } from '../voice/transcriptCleaner';
+import { parseVoiceCommand } from '../voice/voiceCommands';
 
 export type GrillMode = 'local' | 'llm';
 
@@ -147,4 +149,30 @@ export function progress(state: InterviewState): { asked: number; total: number 
   const asked = state.decisions.length;
   const remaining = state.queue.filter((q) => !q.dependsOn).length + (state.current ? 1 : 0);
   return { asked, total: asked + remaining };
+}
+
+/**
+ * Answer the current question by voice: a recognized command drives the
+ * machine, anything else is recorded as the spoken answer.
+ */
+export function applyVoiceAnswer(state: InterviewState, utterance: string): InterviewState {
+  const cmd = parseVoiceCommand(utterance);
+  switch (cmd?.type) {
+    case 'choose':
+      return chooseOption(state, cmd.index);
+    case 'skip':
+    case 'next':
+      return skip(state);
+    case 'delegate':
+      return delegate(state);
+    case 'undo':
+      return undo(state);
+    case 'finish':
+      return finish(state);
+    case 'pause':
+    case 'resume':
+      return state;
+    default:
+      return utterance.trim() ? answer(state, cleanTranscript(utterance), 'voice') : state;
+  }
 }
