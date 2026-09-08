@@ -48,6 +48,8 @@ export interface Question {
   recommended?: number;
   /** only ask if this question id was answered (not skipped) */
   dependsOn?: string;
+  /** ...and only if that answer matches */
+  dependsOnAnswer?: RegExp;
 }
 
 export type AnswerSource = 'option' | 'voice' | 'typed' | 'delegated' | 'skipped';
@@ -58,6 +60,8 @@ export interface Decision {
   question: string;
   answer: string;
   source: AnswerSource;
+  /** 0–1: how sure the user was (delegated answers are weaker than explicit ones) */
+  confidence: number;
 }
 
 export type OutputFormat = 'spec' | 'xml' | 'compact' | 'issue';

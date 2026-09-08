@@ -24,6 +24,7 @@ const FEATURE: Question[] = [
     id: 'feature.roles',
     facet: 'users',
     dependsOn: 'feature.users',
+    dependsOnAnswer: /role|admin/i,
     text: 'If roles differ, what should an unauthorized user see?',
     options: ['Hide the entry point entirely', 'Show it disabled with an explanation', 'Return 403 from the API only'],
     recommended: 0,
