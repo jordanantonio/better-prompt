@@ -9,7 +9,7 @@ export interface LlmConfig {
 export const DEFAULT_MODELS: Record<Provider, string> = {
   openai: 'gpt-4.1-mini',
   anthropic: 'claude-opus-5-5',
-  openrouter: 'anthropic/claude-opus-5.5',
+  openrouter: 'openai/gpt-4.1-mini',
 };
 
 export interface ChatRequest {
