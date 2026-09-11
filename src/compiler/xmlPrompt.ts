@@ -1,4 +1,3 @@
-import { FACET_LABELS } from '../types';
 import { buildSpecModel, type CompileInput } from './specModel';
 
 export function escapeXml(s: string): string {
@@ -38,5 +37,3 @@ export function compileXmlPrompt(input: CompileInput): string {
   );
   return blocks.join('\n\n') + '\n';
 }
-
-export { FACET_LABELS };
