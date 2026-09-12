@@ -27,9 +27,16 @@ const INTENT_VERB: Record<Intent, string> = {
   'ui-component': 'Build component',
 };
 
+const LEAD_IN_RE = /^(?:(?:so|okay|ok|alright|basically),?\s+)*(?:(?:i|we) (?:want|need|would like|'d like) to|(?:i|we) want|(?:i|we) need|please|let'?s)\s+/i;
+
+/** Turn "So I want to add X." into "Add X." */
+export function normalizeGoal(goal: string): string {
+  const stripped = goal.trim().replace(LEAD_IN_RE, '');
+  return stripped ? stripped.charAt(0).toUpperCase() + stripped.slice(1) : '';
+}
+
 export function deriveTitle(goal: string, intent: Intent): string {
-  const words = goal
-    .replace(/^(?:so |okay |ok )?(?:i want to|we want to|i need to|we need to|i want|we need|please|let'?s)\s+/i, '')
+  const words = normalizeGoal(goal)
     .replace(/[.!?]+$/, '')
     .split(/\s+/)
     .filter(Boolean);
@@ -65,10 +72,10 @@ export function buildSpecModel({ raw, analysis, decisions }: CompileInput): Spec
     else facts[d.facet].push(d.answer);
   }
   for (const k of FACET_KEYS) facts[k] = dedupe(facts[k]);
-  const goal = facts.goal[0] ?? raw.trim().split(/(?<=[.!?])\s/)[0] ?? '';
+  const goal = normalizeGoal(facts.goal[0] ?? raw.trim().split(/(?<=[.!?])\s/)[0] ?? '');
   const verification = dedupe([
     ...facts.acceptance,
-    ...facts.edgeCases.slice(0, 3).map((e) => `Cover edge case: ${e.replace(/[.?!]+$/, '')}.`),
+    ...facts.edgeCases.slice(0, 3).map((e) => `Cover edge case: ${e}`),
     VERIFY_BY_INTENT[analysis.intent],
   ]);
   return {
