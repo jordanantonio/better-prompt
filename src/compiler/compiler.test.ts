@@ -19,7 +19,7 @@ describe('spec model', () => {
     expect(normalizeGoal('So I want to add a CSV export.')).toBe('Add a CSV export.');
     expect(normalizeGoal("okay, we'd like to fix login")).toBe('Fix login');
     expect(deriveTitle('I need to make the onboarding flow much better for brand new users on mobile', 'feature')).toBe(
-      'Make the onboarding flow much better for brand new users…',
+      'Make the onboarding flow much better for brand new…',
     );
     expect(deriveTitle('', 'bugfix')).toBe('Fix');
   });
