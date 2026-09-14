@@ -27,7 +27,7 @@ const INTENT_VERB: Record<Intent, string> = {
   'ui-component': 'Build component',
 };
 
-const LEAD_IN_RE = /^(?:(?:so|okay|ok|alright|basically),?\s+)*(?:(?:i|we) (?:want|need|would like|'d like) to|(?:i|we) want|(?:i|we) need|please|let'?s)\s+/i;
+const LEAD_IN_RE = /^(?:(?:so|okay|ok|alright|basically),?\s+)*(?:(?:i|we)(?: want| need| would like|'d like) to|(?:i|we) want|(?:i|we) need|please|let'?s)\s+/i;
 
 /** Turn "So I want to add X." into "Add X." */
 export function normalizeGoal(goal: string): string {
