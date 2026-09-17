@@ -63,7 +63,7 @@ export function newId(): string {
 
 /** Add (or replace by id) an entry at the top; newest first, capped. */
 export function addHistory(entry: Omit<HistoryEntry, 'id' | 'createdAt'> & Partial<Pick<HistoryEntry, 'id' | 'createdAt'>>): HistoryEntry {
-  const full: HistoryEntry = { id: entry.id ?? newId(), createdAt: entry.createdAt ?? Date.now(), ...entry } as HistoryEntry;
+  const full: HistoryEntry = { ...entry, id: entry.id ?? newId(), createdAt: entry.createdAt ?? Date.now() };
   save([full, ...loadHistory().filter((e) => e.id !== full.id)]);
   return full;
 }
