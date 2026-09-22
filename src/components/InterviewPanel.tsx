@@ -12,10 +12,13 @@ interface Props {
   onDelegate: () => void;
   onUndo: () => void;
   onFinish: () => void;
+  /** true while the mic is capturing a spoken answer */
+  listening: boolean;
+  onVoiceAnswer: () => void;
 }
 
 /** One focused grill question at a time, with recommended options. */
-export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSkip, onDelegate, onUndo, onFinish }: Props) {
+export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSkip, onDelegate, onUndo, onFinish, listening, onVoiceAnswer }: Props) {
   const [draft, setDraft] = useState('');
   const q = state.current;
   const { asked, total } = progress(state);
@@ -93,10 +96,22 @@ export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSk
               aria-label="Your answer"
               className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-orange-500 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={onVoiceAnswer}
+              aria-pressed={listening}
+              className={`rounded-xl px-3 py-2 text-sm font-medium ${listening ? 'bg-orange-500 text-white' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
+            >
+              {listening ? 'Listening… tap to stop' : '🎙 Answer by voice'}
+            </button>
             <button type="submit" disabled={!draft.trim()} className="rounded-xl bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-900 disabled:opacity-40">
               Answer
             </button>
           </form>
+
+          <p className="mt-2 text-xs text-zinc-500">
+            Voice commands: “option two”, “you decide”, “skip”, “scratch that”, “finish spec”.
+          </p>
 
           <div className="mt-4 flex flex-wrap gap-2 text-sm">
             <button type="button" onClick={onDelegate} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800">
