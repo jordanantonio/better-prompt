@@ -20,6 +20,7 @@ import {
   undo,
   type InterviewState,
 } from './grill/interviewEngine';
+import { nextLlmQuestion } from './grill/llmGrill';
 import { useDictation } from './hooks/useDictation';
 import { useHotkeys } from './hooks/useHotkeys';
 import { addHistory, loadHistory, removeHistory, type HistoryEntry } from './storage/history';
@@ -39,6 +40,8 @@ export default function App() {
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   const [templates, setTemplates] = useState<PromptTemplate[]>(allTemplates);
   const historyId = useRef<string | null>(null);
+  const [llmLoading, setLlmLoading] = useState(false);
+  const [llmError, setLlmError] = useState<string | null>(null);
 
   const startGrill = useCallback(
     (raw: string) => {
@@ -50,6 +53,34 @@ export default function App() {
   );
 
   const phase = !interview ? 'dump' : interview.status === 'done' ? 'done' : 'grill';
+
+  // LLM grill mode: whenever no question is pending, ask the model for the next one.
+  const needsLlmQuestion = interview?.mode === 'llm' && interview.status === 'asking' && !interview.current;
+  useEffect(() => {
+    if (!needsLlmQuestion || !interview) return;
+    let cancelled = false;
+    setLlmLoading(true);
+    setLlmError(null);
+    nextLlmQuestion(interview, {
+      provider: settings.provider,
+      apiKey: settings.apiKeys[settings.provider] ?? '',
+      model: settings.model,
+    })
+      .then((next) => {
+        if (!cancelled) setInterview(next);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setLlmError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLlmLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Re-run only when a new question is needed (decision count changes), not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsLlmQuestion, interview?.decisions.length, settings]);
 
   const dictation = useDictation({
     lang: settings.lang,
@@ -141,8 +172,8 @@ export default function App() {
           {phase === 'grill' && interview && (
             <InterviewPanel
               state={interview}
-              loading={false}
-              error={null}
+              loading={llmLoading}
+              error={llmError}
               onChoose={(i) => act((s) => chooseOption(s, i))}
               onAnswer={(t) => act((s) => answer(s, t))}
               onSkip={() => act(skip)}
