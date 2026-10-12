@@ -12,13 +12,14 @@ interface Props {
   onDelegate: () => void;
   onUndo: () => void;
   onFinish: () => void;
+  onRetry: () => void;
   /** true while the mic is capturing a spoken answer */
   listening: boolean;
   onVoiceAnswer: () => void;
 }
 
 /** One focused grill question at a time, with recommended options. */
-export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSkip, onDelegate, onUndo, onFinish, listening, onVoiceAnswer }: Props) {
+export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSkip, onDelegate, onUndo, onFinish, onRetry, listening, onVoiceAnswer }: Props) {
   const [draft, setDraft] = useState('');
   const q = state.current;
   const { asked, total } = progress(state);
@@ -54,6 +55,17 @@ export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSk
         <p role="alert" className="mt-4 rounded-lg bg-red-950/60 px-3 py-2 text-sm text-red-300">
           {error}
         </p>
+      )}
+
+      {!q && !loading && error && (
+        <div className="mt-3 flex gap-2 text-sm">
+          <button type="button" onClick={onRetry} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800">
+            Retry
+          </button>
+          <button type="button" onClick={onFinish} className="rounded-lg bg-orange-500 px-3 py-1.5 font-medium text-white hover:bg-orange-400">
+            Finish with what we have
+          </button>
+        </div>
       )}
 
       {q && !loading && (

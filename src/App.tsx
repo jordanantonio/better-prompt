@@ -42,6 +42,7 @@ export default function App() {
   const historyId = useRef<string | null>(null);
   const [llmLoading, setLlmLoading] = useState(false);
   const [llmError, setLlmError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
   const startGrill = useCallback(
     (raw: string) => {
@@ -78,9 +79,8 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-    // Re-run only when a new question is needed (decision count changes), not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needsLlmQuestion, interview?.decisions.length, settings]);
+    // Re-run only when a new question is needed (decision count changes) or on retry, not on every render.
+  }, [needsLlmQuestion, interview?.decisions.length, settings, retry]);
 
   const dictation = useDictation({
     lang: settings.lang,
@@ -180,6 +180,7 @@ export default function App() {
               onDelegate={() => act(delegate)}
               onUndo={() => act(undo)}
               onFinish={() => act(finish)}
+              onRetry={() => setRetry((n) => n + 1)}
               listening={dictation.state === 'listening'}
               onVoiceAnswer={dictation.toggle}
             />
