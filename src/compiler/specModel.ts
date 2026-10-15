@@ -1,3 +1,4 @@
+import { removeFillers } from '../voice/transcriptCleaner';
 import { FACET_KEYS, type Analysis, type Decision, type FacetKey, type Intent } from '../types';
 
 export interface CompileInput {
@@ -31,7 +32,7 @@ const LEAD_IN_RE = /^(?:(?:so|okay|ok|alright|basically),?\s+)*(?:(?:i|we)(?: wa
 
 /** Turn "So I want to add X." into "Add X." */
 export function normalizeGoal(goal: string): string {
-  const stripped = goal.trim().replace(LEAD_IN_RE, '');
+  const stripped = removeFillers(goal).replace(LEAD_IN_RE, '');
   return stripped ? stripped.charAt(0).toUpperCase() + stripped.slice(1) : '';
 }
 
