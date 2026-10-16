@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { isEditableTarget } from '../hooks/useHotkeys';
 import { progress, readinessScore, type InterviewState } from '../grill/interviewEngine';
 import { FACET_LABELS } from '../types';
 
@@ -24,6 +25,21 @@ export function InterviewPanel({ state, loading, error, onChoose, onAnswer, onSk
   const q = state.current;
   const { asked, total } = progress(state);
   const readiness = readinessScore(state);
+
+  // 1–5 pick an option, unless the user is typing an answer.
+  useEffect(() => {
+    if (!q || loading) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
+      const n = Number(e.key);
+      if (Number.isInteger(n) && n >= 1 && n <= q.options.length) {
+        e.preventDefault();
+        onChoose(n - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [q, loading, onChoose]);
 
   const submit = () => {
     if (!draft.trim()) return;

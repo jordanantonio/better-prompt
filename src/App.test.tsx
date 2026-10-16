@@ -41,6 +41,11 @@ describe('App (local grill mode)', () => {
     expect(container.textContent).toContain('Grill-me interview');
     expect(container.querySelector('[aria-label="Decision tree"]')).not.toBeNull();
 
+    const firstQuestion = container.querySelector('#grill-heading')!.parentElement!.parentElement!.textContent;
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' })));
+    expect(container.querySelector('#grill-heading')!.parentElement!.parentElement!.textContent).not.toBe(firstQuestion);
+    expect(container.textContent).toContain('1 / ');
+
     act(() => byText('You decide')!.click());
     act(() => byText('Skip')!.click());
     act(() => byText('Finish spec')!.click());
