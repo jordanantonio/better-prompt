@@ -20,12 +20,13 @@ import {
   undo,
   type InterviewState,
 } from './grill/interviewEngine';
+import { detectIntent } from './grill/ambiguityDetector';
 import { nextLlmQuestion } from './grill/llmGrill';
 import { useDictation } from './hooks/useDictation';
 import { useHotkeys } from './hooks/useHotkeys';
 import { addHistory, loadHistory, removeHistory, type HistoryEntry } from './storage/history';
 import { loadSettings, saveSettings, type Settings } from './storage/settings';
-import { allTemplates, deleteCustomTemplate, type PromptTemplate } from './storage/templates';
+import { allTemplates, deleteCustomTemplate, saveCustomTemplate, type PromptTemplate } from './storage/templates';
 import type { Intent, OutputFormat } from './types';
 import { cleanTranscript } from './voice/transcriptCleaner';
 import { parseVoiceCommand } from './voice/voiceCommands';
@@ -167,7 +168,17 @@ export default function App() {
         <div className="space-y-6">
           <MicBar dictation={dictation} />
           {phase === 'dump' && (
-            <TranscriptEditor value={dump} onChange={setDump} intent={intent} onIntentChange={setIntent} onStart={() => startGrill(dump)} />
+            <TranscriptEditor
+              value={dump}
+              onChange={setDump}
+              intent={intent}
+              onIntentChange={setIntent}
+              onStart={() => startGrill(dump)}
+              onSaveTemplate={(name) => {
+                saveCustomTemplate({ name, intent: intent === 'auto' ? detectIntent(dump) : intent, starter: dump });
+                setTemplates(allTemplates());
+              }}
+            />
           )}
           {phase === 'grill' && interview && (
             <InterviewPanel

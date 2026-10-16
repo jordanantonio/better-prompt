@@ -63,6 +63,15 @@ describe('App (local grill mode)', () => {
     expect(saved[0].format).toBe('xml');
   });
 
+  it('saves the current dump as a custom template', () => {
+    act(() => root.render(<App />));
+    act(() => typeInto(container.querySelector('textarea')!, 'Fix the flaky login test'));
+    vi.spyOn(window, 'prompt').mockReturnValue('Flaky test');
+    act(() => byText('Save as template')!.click());
+    expect(byText('Flaky test')).toBeDefined();
+    expect(JSON.parse(localStorage.getItem('better-prompt:templates:v1')!)[0]).toMatchObject({ intent: 'bugfix', starter: 'Fix the flaky login test' });
+  });
+
   it('fills the dump from a template', () => {
     act(() => root.render(<App />));
     act(() => byText('Bug report')!.click());

@@ -16,10 +16,11 @@ interface Props {
   intent: Intent | 'auto';
   onIntentChange: (i: Intent | 'auto') => void;
   onStart: () => void;
+  onSaveTemplate: (name: string) => void;
 }
 
 /** Editable brain-dump with a live completeness read-out before the grilling starts. */
-export function TranscriptEditor({ value, onChange, intent, onIntentChange, onStart }: Props) {
+export function TranscriptEditor({ value, onChange, intent, onIntentChange, onStart, onSaveTemplate }: Props) {
   const analysis = value.trim() ? analyze(value, intent === 'auto' ? undefined : intent) : null;
   return (
     <section aria-labelledby="dump-heading" className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
@@ -69,6 +70,17 @@ export function TranscriptEditor({ value, onChange, intent, onIntentChange, onSt
           className="rounded-xl border border-zinc-700 px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
         >
           Clean up fillers
+        </button>
+        <button
+          type="button"
+          disabled={!value.trim()}
+          onClick={() => {
+            const name = window.prompt('Template name');
+            if (name?.trim()) onSaveTemplate(name.trim());
+          }}
+          className="rounded-xl px-3 py-2 text-sm text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
+        >
+          Save as template
         </button>
         {analysis && (
           <p className="text-sm text-zinc-400">
